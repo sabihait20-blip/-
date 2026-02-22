@@ -14,7 +14,9 @@ import {
   Search, 
   Radio, 
   User,
-  ChevronRight
+  ChevronRight,
+  Download,
+  Info
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { MOCK_NEWS, CATEGORIES, NewsPost, Reporter } from './types';
@@ -99,7 +101,45 @@ const NewsCard = ({ post, onClick }: { post: NewsPost; onClick: () => void }) =>
 
 export default function App() {
   const [selectedPost, setSelectedPost] = useState<NewsPost | null>(null);
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [currentTime, setCurrentTime] = useState(getBengaliDate());
+  const [isDownloading, setIsDownloading] = useState(false);
+  const [showBloggerInfo, setShowBloggerInfo] = useState(false);
+
+  const handleDownload = async () => {
+    setIsDownloading(true);
+    try {
+      const response = await fetch('/api/source-code');
+      const data = await response.json();
+      
+      // Combine files into a single text for easy copy-paste or download
+      const combinedCode = `
+/* --- App.tsx --- */
+${data['App.tsx']}
+
+/* --- types.ts --- */
+${data['types.ts']}
+
+/* --- index.css --- */
+${data['index.css']}
+      `;
+
+      const blob = new Blob([combinedCode], { type: 'text/plain' });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'news-portal-code.txt';
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+    } catch (error) {
+      console.error("Download failed", error);
+      alert("কোড ডাউনলোড করতে সমস্যা হয়েছে।");
+    } finally {
+      setIsDownloading(false);
+    }
+  };
 
   useEffect(() => {
     const timer = setInterval(() => setCurrentTime(getBengaliDate()), 1000);
@@ -107,10 +147,52 @@ export default function App() {
   }, []);
 
   const topPosts = [...MOCK_NEWS].sort((a, b) => b.views - a.views).slice(0, 5);
-  const mainNews = MOCK_NEWS.slice(0, 20);
+  const mainNews = selectedCategory 
+    ? MOCK_NEWS.filter(post => post.category === selectedCategory).slice(0, 20)
+    : MOCK_NEWS.slice(0, 20);
 
   return (
-    <div className="min-h-screen bg-slate-50 font-sans text-slate-900">
+    <>
+      {/* Blogger Info Modal */}
+      <AnimatePresence>
+        {showBloggerInfo && (
+          <motion.div 
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 backdrop-blur-sm"
+            onClick={() => setShowBloggerInfo(false)}
+          >
+            <motion.div 
+              initial={{ scale: 0.9, y: 20 }}
+              animate={{ scale: 1, y: 0 }}
+              exit={{ scale: 0.9, y: 20 }}
+              className="bg-white rounded-2xl p-8 max-w-2xl w-full shadow-2xl"
+              onClick={e => e.stopPropagation()}
+            >
+              <h3 className="text-2xl font-black text-slate-900 mb-4 border-b pb-4">ব্লগার (Blogger) গাইড</h3>
+              <div className="space-y-4 text-slate-700">
+                <p>এটি একটি <strong>React.js</strong> অ্যাপ্লিকেশন। সরাসরি ব্লগারে ব্যবহার করার জন্য নিচের ধাপগুলো অনুসরণ করুন:</p>
+                <ol className="list-decimal list-inside space-y-2">
+                  <li>প্রথমে <strong>কোড ডাউনলোড</strong> বাটন থেকে ফাইলটি নিন।</li>
+                  <li>এই কোডটি সরাসরি ব্লগারে কাজ করবে না কারণ এটি একটি ফ্রেমওয়ার্ক।</li>
+                  <li>ব্লগারে ব্যবহারের জন্য আপনাকে এই কোডটিকে <strong>HTML/CSS/JS</strong> এ রূপান্তর (Build) করতে হবে।</li>
+                  <li>অথবা আপনি <strong>Netlify</strong> বা <strong>Vercel</strong> এ হোস্ট করে ব্লগারে <code>iframe</code> এর মাধ্যমে যুক্ত করতে পারেন।</li>
+                </ol>
+                <div className="bg-amber-50 border border-amber-200 p-4 rounded-xl text-sm text-amber-800">
+                  <strong>টিপস:</strong> আপনি যদি চান আমি আপনাকে একটি একক HTML ফাইল দিতে পারি যা আপনি সরাসরি ব্লগারে পেস্ট করতে পারবেন।
+                </div>
+              </div>
+              <button 
+                onClick={() => setShowBloggerInfo(false)}
+                className="mt-8 w-full bg-slate-900 text-white py-3 rounded-xl font-bold hover:bg-slate-800 transition-colors"
+              >
+                বুঝেছি
+              </button>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
       {/* Top Bar */}
       <div className="bg-slate-900 text-white py-2 text-sm px-4">
         <div className="max-w-7xl mx-auto flex justify-between items-center">
@@ -118,10 +200,20 @@ export default function App() {
             <Clock size={14} className="text-red-500" />
             <span>{currentTime}</span>
           </div>
-          <div className="hidden md:flex gap-4">
-            <a href="#" className="hover:text-red-500 transition-colors">আর্কাইভ</a>
-            <a href="#" className="hover:text-red-500 transition-colors">বিজ্ঞাপন</a>
-            <a href="#" className="hover:text-red-500 transition-colors">যোগাযোগ</a>
+          <div className="hidden md:flex gap-4 items-center">
+            <button 
+              onClick={() => setShowBloggerInfo(true)}
+              className="flex items-center gap-1 hover:text-red-500 transition-colors cursor-pointer"
+            >
+              <Info size={14} /> ব্লগার গাইড
+            </button>
+            <button 
+              onClick={handleDownload}
+              disabled={isDownloading}
+              className="flex items-center gap-1 bg-red-600 text-white px-3 py-1 rounded-full hover:bg-red-700 transition-colors disabled:opacity-50 cursor-pointer"
+            >
+              <Download size={14} /> {isDownloading ? 'প্রসেসিং...' : 'কোড ডাউনলোড'}
+            </button>
           </div>
         </div>
       </div>
@@ -129,7 +221,10 @@ export default function App() {
       {/* Header */}
       <header className="bg-white border-b border-slate-200 py-6 px-4">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-6">
-          <div className="flex items-center gap-3 cursor-pointer" onClick={() => setSelectedPost(null)}>
+          <div className="flex items-center gap-3 cursor-pointer" onClick={() => {
+            setSelectedPost(null);
+            setSelectedCategory(null);
+          }}>
             <div className="bg-red-600 p-2 rounded-lg">
               <Radio className="text-white animate-pulse" size={32} />
             </div>
@@ -281,17 +376,33 @@ export default function App() {
 
             {/* Categories */}
             <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
-              <div className="flex items-center gap-2 mb-6 border-l-4 border-red-600 pl-3">
+              <div className="flex items-center justify-between mb-6 border-l-4 border-red-600 pl-3">
                 <h3 className="text-xl font-black text-slate-900">ক্যাটাগরি</h3>
+                {selectedCategory && (
+                  <button 
+                    onClick={() => setSelectedCategory(null)}
+                    className="text-xs text-red-600 font-bold hover:underline"
+                  >
+                    সব দেখুন
+                  </button>
+                )}
               </div>
               <div className="grid grid-cols-2 gap-2">
                 {CATEGORIES.map(cat => (
                   <button 
                     key={cat}
-                    className="flex items-center justify-between p-3 rounded-xl bg-slate-50 hover:bg-red-600 hover:text-white transition-all text-sm font-bold text-slate-700 group"
+                    onClick={() => {
+                      setSelectedCategory(cat);
+                      setSelectedPost(null);
+                    }}
+                    className={`flex items-center justify-between p-3 rounded-xl transition-all text-sm font-bold group ${
+                      selectedCategory === cat 
+                        ? 'bg-red-600 text-white' 
+                        : 'bg-slate-50 text-slate-700 hover:bg-red-600 hover:text-white'
+                    }`}
                   >
                     {cat}
-                    <ChevronRight size={14} className="opacity-0 group-hover:opacity-100 transition-opacity" />
+                    <ChevronRight size={14} className={`transition-opacity ${selectedCategory === cat ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`} />
                   </button>
                 ))}
               </div>
@@ -349,6 +460,6 @@ export default function App() {
           © ২০২৬ বাংলার খবর। সর্বস্বত্ব সংরক্ষিত।
         </div>
       </footer>
-    </div>
+    </>
   );
 }
