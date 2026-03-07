@@ -7,10 +7,6 @@ export interface Reporter {
   id: string;
   name: string;
   image: string;
-  designation: string;
-  location: string;
-  facebookId: string;
-  mobile: string;
 }
 
 export interface Comment {
@@ -66,11 +62,7 @@ export const SREEBARDI_UNIONS = [
 export const MOCK_REPORTER: Reporter = {
   id: "1",
   name: "আব্দুর রহমান",
-  image: "https://picsum.photos/seed/reporter1/200/200",
-  designation: "সিনিয়র রিপোর্টার",
-  location: "ঢাকা, বাংলাদেশ",
-  facebookId: "rahman.news",
-  mobile: "০১৭০০-০০০০০০"
+  image: "https://picsum.photos/seed/reporter1/200/200"
 };
 
 export const MOCK_NEWS: NewsPost[] = [

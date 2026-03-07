@@ -16,11 +16,7 @@
           "type": "object",
           "properties": {
             "name": { "type": "string" },
-            "image": { "type": "string" },
-            "designation": { "type": "string" },
-            "location": { "type": "string" },
-            "facebookId": { "type": "string" },
-            "mobile": { "type": "string" }
+            "image": { "type": "string" }
           }
         }
       },

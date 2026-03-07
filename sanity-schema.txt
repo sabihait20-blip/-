@@ -71,11 +71,7 @@ export default {
       type: 'object',
       fields: [
         { name: 'name', type: 'string', title: 'Name' },
-        { name: 'image', type: 'image', title: 'Image' },
-        { name: 'designation', type: 'string', title: 'Designation' },
-        { name: 'location', type: 'string', title: 'Location' },
-        { name: 'facebookId', type: 'string', title: 'Facebook ID' },
-        { name: 'mobile', type: 'string', title: 'Mobile' }
+        { name: 'image', type: 'image', title: 'Image' }
       ]
     }
   ]

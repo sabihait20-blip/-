@@ -174,24 +174,6 @@ const ReporterBadge = ({ reporter }: { reporter: Reporter }) => {
       />
       <div className="flex-1 text-center sm:text-left">
         <h4 className="text-xl font-bold text-slate-800">{reporter.name}</h4>
-        <p className="text-red-600 font-medium text-sm">{reporter.designation}</p>
-        <div className="flex flex-wrap justify-center sm:justify-start gap-4 mt-2 text-slate-600 text-sm">
-          <span className="flex items-center gap-1"><MapPin size={14} /> {reporter.location}</span>
-          <a 
-            href={`https://facebook.com/${reporter.facebookId}`} 
-            target="_blank" 
-            rel="noopener noreferrer"
-            className="flex items-center gap-1 hover:text-red-600 transition-colors"
-          >
-            <Facebook size={14} /> {reporter.facebookId}
-          </a>
-          <a 
-            href={`tel:${reporter.mobile}`} 
-            className="flex items-center gap-1 hover:text-red-600 transition-colors"
-          >
-            <Phone size={14} /> {reporter.mobile}
-          </a>
-        </div>
       </div>
       <div className="bg-red-600 text-white px-4 py-1 rounded-full text-xs font-bold uppercase tracking-wider">
         সংবাদদাতা
@@ -456,8 +438,7 @@ export default function App() {
         date: toBengaliNumber(new Date().getDate()) + ' ' + 'মার্চ ২০২৬',
         reporter: {
           ...MOCK_REPORTER,
-          name: posterName, // User provided name
-          designation: "নাগরিক সাংবাদিক"
+          name: posterName // User provided name
         },
         comments: []
       };
@@ -942,8 +923,7 @@ export default function App() {
                       "dateModified": new Date().toISOString(),
                       "author": [{
                         "@type": "Person",
-                        "name": selectedPost.reporter.name,
-                        "url": `https://facebook.com/${selectedPost.reporter.facebookId}`
+                        "name": selectedPost.reporter.name
                       }]
                     })}
                   </script>
