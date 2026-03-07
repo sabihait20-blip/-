@@ -11,13 +11,14 @@ service cloud.firestore {
     function isAdmin() {
       return isAuthenticated() &&
         (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
-          (request.auth.token.email == "sabihait20@gmail.com" && request.auth.token.email_verified == true));
+          (request.auth.token.email == "sribordi2130@gmail.com" && request.auth.token.email_verified == true));
     }
 
     function isValidNews(data) {
       return data.title is string && data.title.size() > 0 && data.title.size() < 200 &&
              data.content is string && data.content.size() > 0 &&
-             data.category is string;
+             data.category is string &&
+             data.union is string;
     }
 
     function isValidComment(data) {

@@ -15,7 +15,6 @@ import {
   Radio, 
   User,
   ChevronRight,
-  Download,
   Info,
   MessageSquare,
   Send,
@@ -26,7 +25,7 @@ import {
   CheckCircle2
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { MOCK_NEWS, CATEGORIES, NewsPost, Reporter, MOCK_REPORTER } from './types';
+import { MOCK_NEWS, CATEGORIES, NewsPost, Reporter, MOCK_REPORTER, SREEBARDI_UNIONS } from './types';
 import { sanityClient, urlFor } from './services/sanityClient';
 import { db, auth } from './firebase';
 import { 
@@ -274,7 +273,14 @@ const NewsCard = ({ post, onClick }: { post: NewsPost; onClick: () => void }) =>
           {post.summary}
         </p>
         <div className="flex items-center justify-between mt-4 pt-4 border-t border-slate-50 text-xs text-slate-400">
-          <span className="flex items-center gap-1"><Clock size={12} /> {post.date}</span>
+          <div className="flex items-center gap-3">
+            <span className="flex items-center gap-1"><Clock size={12} /> {post.date}</span>
+            {post.union && (
+              <span className="flex items-center gap-1 text-slate-500 font-bold">
+                <MapPin size={12} /> {post.union}
+              </span>
+            )}
+          </div>
           <span className="flex items-center gap-1"><TrendingUp size={12} /> {toBengaliNumber(post.views)} ভিউ</span>
         </div>
       </div>
@@ -285,9 +291,10 @@ const NewsCard = ({ post, onClick }: { post: NewsPost; onClick: () => void }) =>
 export default function App() {
   const [selectedPost, setSelectedPost] = useState<NewsPost | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const [showAboutUs, setShowAboutUs] = useState(false);
+  const [showPrivacyPolicy, setShowPrivacyPolicy] = useState(false);
+  const [showTerms, setShowTerms] = useState(false);
   const [currentTime, setCurrentTime] = useState(getBengaliDate());
-  const [isDownloading, setIsDownloading] = useState(false);
-  const [showBloggerInfo, setShowBloggerInfo] = useState(false);
   const [newsPosts, setNewsPosts] = useState<NewsPost[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
@@ -295,8 +302,9 @@ export default function App() {
   const [commentText, setCommentText] = useState('');
   const [showPostModal, setShowPostModal] = useState(false);
   const [postTitle, setPostTitle] = useState('');
+  const [posterName, setPosterName] = useState('');
   const [postContent, setPostContent] = useState('');
-  const [postCategory, setPostCategory] = useState(CATEGORIES[0]);
+  const [postUnion, setPostUnion] = useState(SREEBARDI_UNIONS[0]);
   const [postImage, setPostImage] = useState<string | null>(null);
   const [isPosting, setIsPosting] = useState(false);
   const [postSuccess, setPostSuccess] = useState(false);
@@ -304,7 +312,7 @@ export default function App() {
   // Check Admin Status
   useEffect(() => {
     const unsubscribe = auth.onAuthStateChanged((user) => {
-      if (user && user.email === "sabihait20@gmail.com" && user.emailVerified) {
+      if (user && user.email === "sribordi2130@gmail.com" && user.emailVerified) {
         setIsAdmin(true);
       } else {
         setIsAdmin(false);
@@ -338,10 +346,12 @@ export default function App() {
 
   const seedInitialData = async () => {
     try {
-      for (const post of MOCK_NEWS) {
+      for (let i = 0; i < MOCK_NEWS.length; i++) {
+        const post = MOCK_NEWS[i];
         const { id, ...postData } = post;
         await addDoc(collection(db, 'news'), {
           ...postData,
+          union: SREEBARDI_UNIONS[i % SREEBARDI_UNIONS.length],
           views: 0,
           comments: []
         });
@@ -426,7 +436,7 @@ export default function App() {
 
   const handleNewsSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!postTitle.trim() || !postContent.trim() || !postImage) {
+    if (!postTitle.trim() || !postContent.trim() || !postImage || !posterName.trim()) {
       alert("সবগুলো ঘর পূরণ করুন এবং একটি ছবি আপলোড করুন।");
       return;
     }
@@ -438,12 +448,13 @@ export default function App() {
         summary: postContent.substring(0, 100) + '...',
         content: postContent,
         image: postImage,
-        category: postCategory,
+        category: postUnion, // Union becomes the category
+        union: postUnion,
         views: 0,
         date: toBengaliNumber(new Date().getDate()) + ' ' + 'মার্চ ২০২৬',
         reporter: {
           ...MOCK_REPORTER,
-          name: "জনসাধারণ", // Public user
+          name: posterName, // User provided name
           designation: "নাগরিক সাংবাদিক"
         },
         comments: []
@@ -456,6 +467,7 @@ export default function App() {
         setShowPostModal(false);
         setPostSuccess(false);
         setPostTitle('');
+        setPosterName('');
         setPostContent('');
         setPostImage(null);
       }, 2000);
@@ -466,50 +478,21 @@ export default function App() {
     }
   };
 
-  const handleDownload = async () => {
-    setIsDownloading(true);
-    try {
-      const response = await fetch('/api/source-code');
-      const data = await response.json();
-      
-      // Combine files into a single text for easy copy-paste or download
-      const combinedCode = `
-/* --- App.tsx --- */
-${data['App.tsx']}
-
-/* --- types.ts --- */
-${data['types.ts']}
-
-/* --- index.css --- */
-${data['index.css']}
-      `;
-
-      const blob = new Blob([combinedCode], { type: 'text/plain' });
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'news-portal-code.txt';
-      document.body.appendChild(a);
-      a.click();
-      window.URL.revokeObjectURL(url);
-      document.body.removeChild(a);
-    } catch (error) {
-      console.error("Download failed", error);
-      alert("কোড ডাউনলোড করতে সমস্যা হয়েছে।");
-    } finally {
-      setIsDownloading(false);
-    }
-  };
-
   useEffect(() => {
     if (selectedPost) {
-      document.title = `${selectedPost.title} | বাংলার খবর`;
+      document.title = `${selectedPost.title} | শ্রীবরদী২১৩০`;
+    } else if (showAboutUs) {
+      document.title = `আমাদের সম্পর্কে | শ্রীবরদী২১৩০`;
+    } else if (showPrivacyPolicy) {
+      document.title = `গোপনীয়তা নীতি | শ্রীবরদী২১৩০`;
+    } else if (showTerms) {
+      document.title = `ব্যবহারের শর্তাবলী | শ্রীবরদী২১৩০`;
     } else if (selectedCategory) {
-      document.title = `${selectedCategory} সংবাদ | বাংলার খবর`;
+      document.title = `${selectedCategory} সংবাদ | শ্রীবরদী২১৩০`;
     } else {
-      document.title = 'বাংলার খবর | সত্যের সন্ধানে প্রতিদিন';
+      document.title = 'শ্রীবরদী২১৩০ | সত্যের সন্ধানে প্রতিদিন';
     }
-  }, [selectedPost, selectedCategory]);
+  }, [selectedPost, selectedCategory, showAboutUs, showPrivacyPolicy, showTerms]);
 
   useEffect(() => {
     const timer = setInterval(() => setCurrentTime(getBengaliDate()), 1000);
@@ -579,30 +562,42 @@ ${data['index.css']}
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div>
-                        <label className="block text-sm font-bold text-slate-700 mb-1">ক্যাটাগরি</label>
+                        <label className="block text-sm font-bold text-slate-700 mb-1">আপনার নাম</label>
+                        <input 
+                          type="text" 
+                          value={posterName}
+                          onChange={(e) => setPosterName(e.target.value)}
+                          placeholder="আপনার নাম লিখুন..."
+                          className="w-full bg-slate-50 border border-slate-200 rounded-xl py-3 px-4 text-sm focus:ring-2 focus:ring-red-600 outline-none"
+                          required
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-bold text-slate-700 mb-1">ইউনিয়ন/পৌরসভা (শ্রীবরদী)</label>
                         <select 
-                          value={postCategory}
-                          onChange={(e) => setPostCategory(e.target.value)}
+                          value={postUnion}
+                          onChange={(e) => setPostUnion(e.target.value)}
                           className="w-full bg-slate-50 border border-slate-200 rounded-xl py-3 px-4 text-sm focus:ring-2 focus:ring-red-600 outline-none"
                         >
-                          {CATEGORIES.map(cat => (
-                            <option key={cat} value={cat}>{cat}</option>
+                          {SREEBARDI_UNIONS.map(union => (
+                            <option key={union} value={union}>{union}</option>
                           ))}
                         </select>
                       </div>
-                      <div>
-                        <label className="block text-sm font-bold text-slate-700 mb-1">ছবি আপলোড</label>
-                        <label className="w-full bg-slate-50 border border-slate-200 border-dashed rounded-xl py-3 px-4 text-sm flex items-center justify-center gap-2 cursor-pointer hover:bg-slate-100 transition-colors">
-                          <ImageIcon size={18} className="text-slate-400" />
-                          <span className="text-slate-500 truncate">{postImage ? "ছবি নির্বাচন করা হয়েছে" : "ছবি সিলেক্ট করুন"}</span>
-                          <input 
-                            type="file" 
-                            accept="image/*"
-                            onChange={handleImageUpload}
-                            className="hidden"
-                          />
-                        </label>
-                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-bold text-slate-700 mb-1">ছবি আপলোড</label>
+                      <label className="w-full bg-slate-50 border border-slate-200 border-dashed rounded-xl py-3 px-4 text-sm flex items-center justify-center gap-2 cursor-pointer hover:bg-slate-100 transition-colors">
+                        <ImageIcon size={18} className="text-slate-400" />
+                        <span className="text-slate-500 truncate">{postImage ? "ছবি নির্বাচন করা হয়েছে" : "ছবি সিলেক্ট করুন"}</span>
+                        <input 
+                          type="file" 
+                          accept="image/*"
+                          onChange={handleImageUpload}
+                          className="hidden"
+                        />
+                      </label>
                     </div>
 
                     {postImage && (
@@ -654,72 +649,19 @@ ${data['index.css']}
         )}
       </AnimatePresence>
 
-      {/* Blogger Info Modal */}
-      <AnimatePresence>
-        {showBloggerInfo && (
-          <motion.div 
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 backdrop-blur-sm"
-            onClick={() => setShowBloggerInfo(false)}
-          >
-            <motion.div 
-              initial={{ scale: 0.9, y: 20 }}
-              animate={{ scale: 1, y: 0 }}
-              exit={{ scale: 0.9, y: 20 }}
-              className="bg-white rounded-2xl p-8 max-w-2xl w-full shadow-2xl"
-              onClick={e => e.stopPropagation()}
-            >
-              <h3 className="text-2xl font-black text-slate-900 mb-4 border-b pb-4">ব্লগার (Blogger) গাইড</h3>
-              <div className="space-y-4 text-slate-700">
-                <p>এটি একটি <strong>React.js</strong> অ্যাপ্লিকেশন। সরাসরি ব্লগারে ব্যবহার করার জন্য নিচের ধাপগুলো অনুসরণ করুন:</p>
-                <ol className="list-decimal list-inside space-y-2">
-                  <li>প্রথমে <strong>কোড ডাউনলোড</strong> বাটন থেকে ফাইলটি নিন।</li>
-                  <li>এই কোডটি সরাসরি ব্লগারে কাজ করবে না কারণ এটি একটি ফ্রেমওয়ার্ক।</li>
-                  <li>ব্লগারে ব্যবহারের জন্য আপনাকে এই কোডটিকে <strong>HTML/CSS/JS</strong> এ রূপান্তর (Build) করতে হবে।</li>
-                  <li>অথবা আপনি <strong>Netlify</strong> বা <strong>Vercel</strong> এ হোস্ট করে ব্লগারে <code>iframe</code> এর মাধ্যমে যুক্ত করতে পারেন।</li>
-                </ol>
-                <div className="bg-amber-50 border border-amber-200 p-4 rounded-xl text-sm text-amber-800">
-                  <strong>টিপস:</strong> আপনি যদি চান আমি আপনাকে একটি একক HTML ফাইল দিতে পারি যা আপনি সরাসরি ব্লগারে পেস্ট করতে পারবেন।
-                </div>
-              </div>
-              <button 
-                onClick={() => setShowBloggerInfo(false)}
-                className="mt-8 w-full bg-slate-900 text-white py-3 rounded-xl font-bold hover:bg-slate-800 transition-colors"
-              >
-                বুঝেছি
-              </button>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
       {/* Top Bar */}
-      <div className="bg-slate-900 text-white py-2 text-sm px-4">
+      <div className="bg-slate-900 text-white py-2 text-sm px-4 sticky top-0 z-40 shadow-md">
         <div className="max-w-7xl mx-auto flex justify-between items-center">
           <div className="flex items-center gap-2">
             <Clock size={14} className="text-red-500" />
-            <span>{currentTime}</span>
+            <span className="text-[10px] sm:text-sm truncate">{currentTime}</span>
           </div>
-          <div className="hidden md:flex gap-4 items-center">
+          <div className="flex gap-2 sm:gap-4 items-center">
             <button 
               onClick={() => setShowPostModal(true)}
-              className="flex items-center gap-1 bg-white text-slate-900 px-3 py-1 rounded-full hover:bg-slate-100 transition-colors font-bold cursor-pointer"
+              className="flex items-center gap-1 bg-red-600 text-white px-3 sm:px-4 py-1 rounded-full hover:bg-red-700 transition-all font-bold cursor-pointer shadow-lg shadow-red-900/40 transform hover:scale-105 active:scale-95"
             >
-              <Plus size={14} /> সংবাদ পোস্ট
-            </button>
-            <button 
-              onClick={() => setShowBloggerInfo(true)}
-              className="flex items-center gap-1 hover:text-red-500 transition-colors cursor-pointer"
-            >
-              <Info size={14} /> ব্লগার গাইড
-            </button>
-            <button 
-              onClick={handleDownload}
-              disabled={isDownloading}
-              className="flex items-center gap-1 bg-red-600 text-white px-3 py-1 rounded-full hover:bg-red-700 transition-colors disabled:opacity-50 cursor-pointer"
-            >
-              <Download size={14} /> {isDownloading ? 'প্রসেসিং...' : 'কোড ডাউনলোড'}
+              <Plus size={14} /> পোস্ট করুন
             </button>
           </div>
         </div>
@@ -731,12 +673,15 @@ ${data['index.css']}
           <div className="flex items-center gap-3 cursor-pointer group" onClick={() => {
             setSelectedPost(null);
             setSelectedCategory(null);
+            setShowAboutUs(false);
+            setShowPrivacyPolicy(false);
+            setShowTerms(false);
           }}>
             <div className="bg-red-600 p-2 rounded-lg group-hover:rotate-12 transition-transform">
               <Radio className="text-white animate-pulse" size={28} />
             </div>
             <div className="text-center lg:text-left">
-              <h1 className="text-2xl md:text-3xl font-black tracking-tighter text-slate-900">বাংলার<span className="text-red-600">খবর</span></h1>
+              <h1 className="text-2xl md:text-3xl font-black tracking-tighter text-slate-900">শ্রীবরদী<span className="text-red-600">২১৩০</span></h1>
               <p className="text-[10px] md:text-xs text-slate-500 font-bold uppercase tracking-widest">সত্যের সন্ধানে প্রতিদিন</p>
             </div>
           </div>
@@ -749,7 +694,7 @@ ${data['index.css']}
               className="absolute inset-0 w-full h-full object-cover opacity-40"
               referrerPolicy="no-referrer"
             />
-            <span className="relative z-10 bg-white/90 px-3 py-1 rounded shadow-sm">বিজ্ঞাপন ব্যানার (৭২৮x৯০)</span>
+            <span className="relative z-10 bg-white/90 px-3 py-1 rounded shadow-sm">বিজ্ঞাপন (sribordi2130@gmail.com)</span>
           </div>
         </div>
       </header>
@@ -778,7 +723,7 @@ ${data['index.css']}
       <main className="max-w-7xl mx-auto py-8 px-4">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           
-          {/* Left Column: News Grid or Post Detail */}
+          {/* Left Column: News Grid or Post Detail or About Us */}
           <div className="lg:col-span-8">
             <AnimatePresence mode="wait">
               {isLoading ? (
@@ -786,6 +731,187 @@ ${data['index.css']}
                   <div className="w-12 h-12 border-4 border-red-600 border-t-transparent rounded-full animate-spin mb-4"></div>
                   <p className="text-slate-500 font-bold">সংবাদ লোড হচ্ছে...</p>
                 </div>
+              ) : showAboutUs ? (
+                <motion.div 
+                  key="about"
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -20 }}
+                  className="bg-white rounded-2xl p-8 shadow-sm border border-slate-100"
+                >
+                  <div className="flex items-center gap-3 mb-8 border-b pb-6">
+                    <div className="bg-red-600 p-3 rounded-2xl shadow-lg shadow-red-200">
+                      <Info className="text-white" size={32} />
+                    </div>
+                    <div>
+                      <h2 className="text-3xl font-black text-slate-900">আমাদের সম্পর্কে</h2>
+                      <p className="text-slate-500 font-bold">শ্রীবরদী২১৩০ - সত্যের সন্ধানে প্রতিদিন</p>
+                    </div>
+                  </div>
+
+                  <div className="prose prose-slate max-w-none space-y-6 text-slate-700 leading-relaxed">
+                    <section>
+                      <h3 className="text-xl font-bold text-slate-900 mb-3 flex items-center gap-2">
+                        <CheckCircle2 className="text-red-600" size={20} /> আমাদের লক্ষ্য
+                      </h3>
+                      <p>
+                        'শ্রীবরদী২১৩০' একটি স্বাধীন ও নিরপেক্ষ সংবাদ মাধ্যম। আমাদের মূল লক্ষ্য হলো শ্রীবরদী উপজেলার সঠিক, বস্তুনিষ্ঠ এবং নিরপেক্ষ সংবাদ সবার আগে পাঠকদের কাছে পৌঁছে দেওয়া। আমরা বিশ্বাস করি, একটি সচেতন সমাজ গঠনে তথ্যের অবাধ প্রবাহ অপরিহার্য।
+                      </p>
+                    </section>
+
+                    <section>
+                      <h3 className="text-xl font-bold text-slate-900 mb-3 flex items-center gap-2">
+                        <CheckCircle2 className="text-red-600" size={20} /> আমরা কেন আলাদা?
+                      </h3>
+                      <p>
+                        আমরা কেবল সংবাদ পরিবেশন করি না, বরং সংবাদের পেছনের সত্য উদঘাটনে কাজ করি। আমাদের রয়েছে একঝাঁক তরুণ ও উদ্যমী নাগরিক সাংবাদিক, যারা সরাসরি মাঠ পর্যায় থেকে তথ্য সংগ্রহ করেন। আমরা কোনো রাজনৈতিক বা বাণিজ্যিক গোষ্ঠীর দ্বারা প্রভাবিত নই।
+                      </p>
+                    </section>
+
+                    <section className="bg-slate-50 p-6 rounded-2xl border border-slate-100">
+                      <h3 className="text-xl font-bold text-slate-900 mb-3">আমাদের অঙ্গীকার</h3>
+                      <ul className="list-disc list-inside space-y-2">
+                        <li>সঠিক ও যাচাইকৃত তথ্য প্রদান।</li>
+                        <li>নিরপেক্ষতা বজায় রাখা।</li>
+                        <li>জনগণের সমস্যার কথা তুলে ধরা।</li>
+                        <li>দ্রুততম সময়ে সংবাদ পরিবেশন।</li>
+                      </ul>
+                    </section>
+                  </div>
+
+                  <button 
+                    onClick={() => setShowAboutUs(false)}
+                    className="mt-10 w-full bg-slate-900 text-white py-4 rounded-xl font-bold hover:bg-slate-800 transition-all flex items-center justify-center gap-2"
+                  >
+                    হোম পেজে ফিরে যান
+                  </button>
+                </motion.div>
+              ) : showPrivacyPolicy ? (
+                <motion.div 
+                  key="privacy"
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -20 }}
+                  className="bg-white rounded-2xl p-8 shadow-sm border border-slate-100"
+                >
+                  <div className="flex items-center gap-3 mb-8 border-b pb-6">
+                    <div className="bg-red-600 p-3 rounded-2xl shadow-lg shadow-red-200">
+                      <CheckCircle2 className="text-white" size={32} />
+                    </div>
+                    <div>
+                      <h2 className="text-3xl font-black text-slate-900">গোপনীয়তা নীতি</h2>
+                      <p className="text-slate-500 font-bold">Privacy Policy - শ্রীবরদী২১৩০</p>
+                    </div>
+                  </div>
+
+                  <div className="prose prose-slate max-w-none space-y-6 text-slate-700 leading-relaxed">
+                    <section>
+                      <h3 className="text-xl font-bold text-slate-900 mb-3">১. তথ্য সংগ্রহ</h3>
+                      <p>
+                        আমরা যখন আমাদের ওয়েবসাইটে কোনো সংবাদ বা মন্তব্য পোস্ট করার সুযোগ দেই, তখন আমরা আপনার নাম এবং কিছু ক্ষেত্রে ইমেল সংগ্রহ করতে পারি। এই তথ্যগুলো শুধুমাত্র আপনার পরিচয় নিশ্চিত করার জন্য ব্যবহার করা হয়।
+                      </p>
+                    </section>
+
+                    <section>
+                      <h3 className="text-xl font-bold text-slate-900 mb-3">২. তথ্যের ব্যবহার</h3>
+                      <p>
+                        সংগৃহীত তথ্যগুলো আমরা আমাদের সেবার মানোন্নয়ন এবং আপনাদের সাথে যোগাযোগের জন্য ব্যবহার করি। আমরা আপনার কোনো ব্যক্তিগত তথ্য তৃতীয় পক্ষের কাছে বিক্রি বা শেয়ার করি না।
+                      </p>
+                    </section>
+
+                    <section>
+                      <h3 className="text-xl font-bold text-slate-900 mb-3">৩. কুকিজ (Cookies)</h3>
+                      <p>
+                        আমাদের ওয়েবসাইট ব্যবহারকারীর অভিজ্ঞতা উন্নত করতে 'কুকিজ' ব্যবহার করতে পারে। আপনি চাইলে আপনার ব্রাউজার সেটিং থেকে কুকিজ বন্ধ করে রাখতে পারেন।
+                      </p>
+                    </section>
+
+                    <section>
+                      <h3 className="text-xl font-bold text-slate-900 mb-3">৪. নিরাপত্তা</h3>
+                      <p>
+                        আপনার তথ্যের নিরাপত্তা নিশ্চিত করা আমাদের কাছে অত্যন্ত গুরুত্বপূর্ণ। আমরা তথ্যের সুরক্ষায় প্রয়োজনীয় সকল কারিগরি ব্যবস্থা গ্রহণ করি।
+                      </p>
+                    </section>
+
+                    <section>
+                      <h3 className="text-xl font-bold text-slate-900 mb-3">৫. পরিবর্তন</h3>
+                      <p>
+                        আমরা যেকোনো সময় আমাদের গোপনীয়তা নীতি পরিবর্তন বা পরিমার্জন করার অধিকার রাখি। যেকোনো বড় পরিবর্তনের ক্ষেত্রে আমরা ওয়েবসাইটের মাধ্যমে আপনাদের অবহিত করব।
+                      </p>
+                    </section>
+                  </div>
+
+                  <button 
+                    onClick={() => setShowPrivacyPolicy(false)}
+                    className="mt-10 w-full bg-slate-900 text-white py-4 rounded-xl font-bold hover:bg-slate-800 transition-all flex items-center justify-center gap-2"
+                  >
+                    হোম পেজে ফিরে যান
+                  </button>
+                </motion.div>
+              ) : showTerms ? (
+                <motion.div 
+                  key="terms"
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -20 }}
+                  className="bg-white rounded-2xl p-8 shadow-sm border border-slate-100"
+                >
+                  <div className="flex items-center gap-3 mb-8 border-b pb-6">
+                    <div className="bg-red-600 p-3 rounded-2xl shadow-lg shadow-red-200">
+                      <CheckCircle2 className="text-white" size={32} />
+                    </div>
+                    <div>
+                      <h2 className="text-3xl font-black text-slate-900">ব্যবহারের শর্তাবলী</h2>
+                      <p className="text-slate-500 font-bold">Terms of Use - শ্রীবরদী২১৩০</p>
+                    </div>
+                  </div>
+
+                  <div className="prose prose-slate max-w-none space-y-6 text-slate-700 leading-relaxed">
+                    <p className="italic text-sm text-slate-500">সর্বশেষ আপডেট: ৭ মার্চ ২০২৬</p>
+                    
+                    <section>
+                      <h3 className="text-xl font-bold text-slate-900 mb-3">১. সাধারণ শর্তাবলী</h3>
+                      <p>
+                        'শ্রীবরদী২১৩০' ওয়েবসাইটটি ব্যবহার করার মাধ্যমে আপনি আমাদের শর্তাবলীর সাথে একমত পোষণ করছেন। আপনি যদি এই শর্তাবলীর কোনো অংশের সাথে একমত না হন, তবে দয়া করে ওয়েবসাইটটি ব্যবহার করা থেকে বিরত থাকুন।
+                      </p>
+                    </section>
+
+                    <section>
+                      <h3 className="text-xl font-bold text-slate-900 mb-3">২. কন্টেন্ট বা বিষয়বস্তু</h3>
+                      <p>
+                        এই ওয়েবসাইটে প্রকাশিত সকল সংবাদ, ছবি, ভিডিও এবং অন্যান্য বিষয়বস্তু 'শ্রীবরদী২১৩০'-এর সম্পদ। আমাদের অনুমতি ছাড়া কোনো কন্টেন্ট কপি বা অন্য কোথাও প্রকাশ করা আইনত দণ্ডনীয়।
+                      </p>
+                    </section>
+
+                    <section>
+                      <h3 className="text-xl font-bold text-slate-900 mb-3">৩. ব্যবহারকারীর আচরণ</h3>
+                      <p>
+                        মন্তব্য করার ক্ষেত্রে কোনো প্রকার অশ্লীল, মানহানিকর বা উসকানিমূলক ভাষা ব্যবহার করা যাবে না। আমরা যেকোনো সময় যেকোনো মন্তব্য মুছে ফেলার অধিকার রাখি।
+                      </p>
+                    </section>
+
+                    <section>
+                      <h3 className="text-xl font-bold text-slate-900 mb-3">৪. দায়বদ্ধতা</h3>
+                      <p>
+                        আমরা সংবাদের সত্যতা নিশ্চিতে সর্বোচ্চ চেষ্টা করি। তবে কোনো তথ্যের অনিচ্ছাকৃত ভুলের জন্য 'শ্রীবরদী২১৩০' কর্তৃপক্ষ দায়ী থাকবে না। তথ্যের সঠিকতা যাচাই করার দায়িত্ব ব্যবহারকারীর।
+                      </p>
+                    </section>
+
+                    <section>
+                      <h3 className="text-xl font-bold text-slate-900 mb-3">৫. পরিবর্তন</h3>
+                      <p>
+                        কর্তৃপক্ষ যেকোনো সময় এই শর্তাবলী পরিবর্তন করার অধিকার রাখে। পরিবর্তনের পর ওয়েবসাইট ব্যবহার চালিয়ে যাওয়ার অর্থ হলো আপনি নতুন শর্তাবলী মেনে নিয়েছেন।
+                      </p>
+                    </section>
+                  </div>
+
+                  <button 
+                    onClick={() => setShowTerms(false)}
+                    className="mt-10 w-full bg-slate-900 text-white py-4 rounded-xl font-bold hover:bg-slate-800 transition-all flex items-center justify-center gap-2"
+                  >
+                    হোম পেজে ফিরে যান
+                  </button>
+                </motion.div>
               ) : selectedPost ? (
                 <motion.div 
                   key="detail"
@@ -830,6 +956,11 @@ ${data['index.css']}
                     <span className="flex items-center gap-1"><Clock size={14} /> {selectedPost.date}</span>
                     <span className="flex items-center gap-1"><TrendingUp size={14} /> {toBengaliNumber(selectedPost.views)} ভিউ</span>
                     <span className="bg-red-100 text-red-600 px-2 py-0.5 rounded font-bold">{selectedPost.category}</span>
+                    {selectedPost.union && (
+                      <span className="bg-slate-100 text-slate-600 px-2 py-0.5 rounded font-bold flex items-center gap-1">
+                        <MapPin size={12} /> {selectedPost.union}
+                      </span>
+                    )}
                   </div>
                   
                   <img 
@@ -973,7 +1104,7 @@ ${data['index.css']}
                 referrerPolicy="no-referrer"
               />
               <div className="relative z-10 bg-white/90 p-4 rounded-xl text-center border border-slate-300">
-                <p className="text-slate-800">বিজ্ঞাপন বক্স</p>
+                <p className="text-slate-800">বিজ্ঞাপন (sribordi2130@gmail.com)</p>
                 <p className="text-xs">৩০০x২৫০</p>
               </div>
             </div>
@@ -982,6 +1113,31 @@ ${data['index.css']}
             <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
               <div className="flex items-center justify-between mb-6 border-l-4 border-red-600 pl-3">
                 <h3 className="text-xl font-black text-slate-900">ক্যাটাগরি</h3>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {CATEGORIES.filter(cat => !SREEBARDI_UNIONS.includes(cat)).map(cat => (
+                  <button 
+                    key={cat}
+                    onClick={() => {
+                      setSelectedCategory(cat);
+                      setSelectedPost(null);
+                    }}
+                    className={`px-4 py-2 rounded-xl transition-all text-sm font-bold ${
+                      selectedCategory === cat 
+                        ? 'bg-red-600 text-white' 
+                        : 'bg-slate-50 text-slate-700 hover:bg-red-600 hover:text-white'
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Unions as Categories */}
+            <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
+              <div className="flex items-center justify-between mb-6 border-l-4 border-red-600 pl-3">
+                <h3 className="text-xl font-black text-slate-900">ইউনিয়ন</h3>
                 {selectedCategory && (
                   <button 
                     onClick={() => setSelectedCategory(null)}
@@ -992,21 +1148,21 @@ ${data['index.css']}
                 )}
               </div>
               <div className="grid grid-cols-2 gap-2">
-                {CATEGORIES.map(cat => (
+                {SREEBARDI_UNIONS.map(union => (
                   <button 
-                    key={cat}
+                    key={union}
                     onClick={() => {
-                      setSelectedCategory(cat);
+                      setSelectedCategory(union);
                       setSelectedPost(null);
                     }}
                     className={`flex items-center justify-between p-3 rounded-xl transition-all text-sm font-bold group ${
-                      selectedCategory === cat 
+                      selectedCategory === union 
                         ? 'bg-red-600 text-white' 
                         : 'bg-slate-50 text-slate-700 hover:bg-red-600 hover:text-white'
                     }`}
                   >
-                    {cat}
-                    <ChevronRight size={14} className={`transition-opacity ${selectedCategory === cat ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`} />
+                    {union}
+                    <ChevronRight size={14} className={`transition-opacity ${selectedCategory === union ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`} />
                   </button>
                 ))}
               </div>
@@ -1031,13 +1187,13 @@ ${data['index.css']}
 
       {/* Footer */}
       <footer className="bg-slate-950 text-slate-400 py-16 px-4 mt-12 border-t border-slate-900">
-        <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-12">
+        <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-12">
           <div className="col-span-1 md:col-span-2">
             <div className="flex items-center gap-3 mb-6">
               <div className="bg-red-600 p-2 rounded-lg">
                 <Radio className="text-white" size={24} />
               </div>
-              <h2 className="text-2xl font-black tracking-tighter text-white">বাংলার<span className="text-red-600">খবর</span></h2>
+              <h2 className="text-2xl font-black tracking-tighter text-white">শ্রীবরদী<span className="text-red-600">২১৩০</span></h2>
             </div>
             <p className="text-slate-400 max-w-md leading-relaxed">
               আমরা সবসময় চেষ্টা করি সঠিক এবং বস্তুনিষ্ঠ সংবাদ আপনাদের কাছে পৌঁছে দিতে। আমাদের সাথে থাকার জন্য ধন্যবাদ। সত্যের সন্ধানে আমরা অবিচল।
@@ -1046,23 +1202,54 @@ ${data['index.css']}
           <div>
             <h4 className="font-bold text-white mb-6 uppercase tracking-wider text-sm">লিঙ্কসমূহ</h4>
             <ul className="space-y-3 text-sm">
-              <li><a href="#" className="hover:text-red-500 transition-colors">আমাদের সম্পর্কে</a></li>
-              <li><a href="#" className="hover:text-red-600 transition-colors">গোপনীয়তা নীতি</a></li>
-              <li><a href="#" className="hover:text-red-600 transition-colors">ব্যবহারের শর্তাবলী</a></li>
-              <li><a href="#" className="hover:text-red-600 transition-colors">বিজ্ঞাপন</a></li>
-            </ul>
-          </div>
-          <div>
-            <h4 className="font-bold text-white mb-6 uppercase tracking-wider text-sm">যোগাযোগ</h4>
-            <ul className="space-y-3 text-sm">
-              <li className="flex items-center gap-3"><MapPin size={16} className="text-red-600" /> ঢাকা, বাংলাদেশ</li>
-              <li className="flex items-center gap-3"><Phone size={16} className="text-red-600" /> ০১৭০০-০০০০০০</li>
-              <li className="flex items-center gap-3"><Facebook size={16} className="text-red-600" /> fb.com/banglarkhobor</li>
+              <li>
+                <button 
+                  onClick={() => {
+                    setShowAboutUs(true);
+                    setSelectedPost(null);
+                    setSelectedCategory(null);
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  className="hover:text-red-500 transition-colors cursor-pointer"
+                >
+                  আমাদের সম্পর্কে
+                </button>
+              </li>
+              <li>
+                <button 
+                  onClick={() => {
+                    setShowPrivacyPolicy(true);
+                    setShowAboutUs(false);
+                    setSelectedPost(null);
+                    setSelectedCategory(null);
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  className="hover:text-red-600 transition-colors cursor-pointer"
+                >
+                  গোপনীয়তা নীতি
+                </button>
+              </li>
+              <li>
+                <button 
+                  onClick={() => {
+                    setShowTerms(true);
+                    setShowPrivacyPolicy(false);
+                    setShowAboutUs(false);
+                    setSelectedPost(null);
+                    setSelectedCategory(null);
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  className="hover:text-red-600 transition-colors cursor-pointer"
+                >
+                  ব্যবহারের শর্তাবলী
+                </button>
+              </li>
+              <li><a href="mailto:sribordi2130@gmail.com" className="hover:text-red-600 transition-colors">বিজ্ঞাপন (sribordi2130@gmail.com)</a></li>
             </ul>
           </div>
         </div>
         <div className="max-w-7xl mx-auto mt-16 pt-8 border-t border-slate-900 text-center text-slate-500 text-xs">
-          © ২০২৬ বাংলার খবর। সর্বস্বত্ব সংরক্ষিত।
+          © ২০২৬ শ্রীবরদী২১৩০। সর্বস্বত্ব সংরক্ষিত।
         </div>
       </footer>
     </ErrorBoundary>

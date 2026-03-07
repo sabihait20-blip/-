@@ -9,7 +9,7 @@
         "summary": { "type": "string", "description": "Short summary" },
         "content": { "type": "string", "description": "Full article content" },
         "image": { "type": "string", "description": "URL to the main image" },
-        "category": { "type": "string", "description": "Category like Politics, Sports, etc." },
+        "category": { "type": "string", "description": "Category (based on Union/Municipality)" },
         "views": { "type": "number", "description": "Number of views" },
         "date": { "type": "string", "description": "Display date" },
         "reporter": {
