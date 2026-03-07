@@ -291,6 +291,7 @@ export default function App() {
   const [isUploadingImage, setIsUploadingImage] = useState(false);
   const [isPosting, setIsPosting] = useState(false);
   const [postSuccess, setPostSuccess] = useState(false);
+  const hasCheckedUrl = React.useRef(false);
 
   // Check Admin Status
   useEffect(() => {
@@ -319,6 +320,18 @@ export default function App() {
       } else {
         setNewsPosts(posts);
         setIsLoading(false);
+        
+        if (!hasCheckedUrl.current) {
+          const params = new URLSearchParams(window.location.search);
+          const postId = params.get('post');
+          if (postId) {
+            const post = posts.find(p => p.id === postId);
+            if (post) {
+              setSelectedPost(post);
+            }
+          }
+          hasCheckedUrl.current = true;
+        }
       }
     }, (error) => {
       handleFirestoreError(error, OperationType.LIST, 'news');
@@ -399,6 +412,7 @@ export default function App() {
   const handlePostClick = (post: NewsPost) => {
     setSelectedPost(post);
     incrementViews(post.id);
+    window.history.pushState({}, '', `/?post=${post.id}`);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -723,6 +737,7 @@ export default function App() {
             setShowAboutUs(false);
             setShowPrivacyPolicy(false);
             setShowTerms(false);
+            window.history.pushState({}, '', '/');
           }}>
             <div className="bg-red-600 p-2 rounded-lg group-hover:rotate-12 transition-transform">
               <Radio className="text-white animate-pulse" size={28} />
@@ -968,7 +983,10 @@ export default function App() {
                   className="bg-white rounded-2xl p-6 shadow-sm border border-slate-100"
                 >
                   <button 
-                    onClick={() => setSelectedPost(null)}
+                    onClick={() => {
+                      setSelectedPost(null);
+                      window.history.pushState({}, '', '/');
+                    }}
                     className="mb-6 text-red-600 font-bold flex items-center gap-1 hover:underline"
                   >
                     ← ফিরে যান
@@ -1167,6 +1185,7 @@ export default function App() {
                     onClick={() => {
                       setSelectedCategory(cat);
                       setSelectedPost(null);
+                      window.history.pushState({}, '', '/');
                     }}
                     className={`px-4 py-2 rounded-xl transition-all text-sm font-bold ${
                       selectedCategory === cat 
@@ -1200,6 +1219,7 @@ export default function App() {
                     onClick={() => {
                       setSelectedCategory(union);
                       setSelectedPost(null);
+                      window.history.pushState({}, '', '/');
                     }}
                     className={`flex items-center justify-between p-3 rounded-xl transition-all text-sm font-bold group ${
                       selectedCategory === union 
@@ -1254,6 +1274,7 @@ export default function App() {
                     setShowAboutUs(true);
                     setSelectedPost(null);
                     setSelectedCategory(null);
+                    window.history.pushState({}, '', '/');
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                   }}
                   className="hover:text-red-500 transition-colors cursor-pointer"
@@ -1268,6 +1289,7 @@ export default function App() {
                     setShowAboutUs(false);
                     setSelectedPost(null);
                     setSelectedCategory(null);
+                    window.history.pushState({}, '', '/');
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                   }}
                   className="hover:text-red-600 transition-colors cursor-pointer"
@@ -1283,6 +1305,7 @@ export default function App() {
                     setShowAboutUs(false);
                     setSelectedPost(null);
                     setSelectedCategory(null);
+                    window.history.pushState({}, '', '/');
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                   }}
                   className="hover:text-red-600 transition-colors cursor-pointer"

@@ -32,19 +32,61 @@ app.get("/api/source-code", (req, res) => {
 });
 
 async function startServer() {
+  let vite: any;
   // Vite middleware for development
   if (process.env.NODE_ENV !== "production") {
-    const vite = await createViteServer({
+    vite = await createViteServer({
       server: { middlewareMode: true },
-      appType: "spa",
+      appType: "custom",
     });
     app.use(vite.middlewares);
   } else {
-    app.use(express.static(path.join(__dirname, "dist")));
-    app.get("*", (req, res) => {
-      res.sendFile(path.join(__dirname, "dist", "index.html"));
-    });
+    app.use(express.static(path.join(__dirname, "dist"), { index: false }));
   }
+
+  app.get("*", async (req, res) => {
+    try {
+      let template = "";
+      if (process.env.NODE_ENV !== "production") {
+        template = fs.readFileSync(path.resolve(__dirname, "index.html"), "utf-8");
+        template = await vite.transformIndexHtml(req.originalUrl, template);
+      } else {
+        template = fs.readFileSync(path.resolve(__dirname, "dist/index.html"), "utf-8");
+      }
+
+      const postId = req.query.post;
+      if (postId && typeof postId === "string") {
+        try {
+          // Fetch post from Firestore REST API
+          const projectId = "gen-lang-client-0513016851";
+          const databaseId = "ai-studio-d240f92f-7df7-4dcf-aa48-8252bc86bc93";
+          const url = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/${databaseId}/documents/news/${postId}`;
+          
+          const response = await fetch(url);
+          if (response.ok) {
+            const data = await response.json();
+            if (data.fields) {
+              const escapeHtml = (str: string) => str.replace(/"/g, '&quot;');
+              const title = escapeHtml(data.fields.title?.stringValue || "শ্রীবরদী২১৩০");
+              const description = escapeHtml(data.fields.summary?.stringValue || "বাংলাদেশের সর্বশেষ সংবাদ সবার আগে পেতে আমাদের সাথেই থাকুন।");
+              const image = data.fields.image?.stringValue || "https://i.postimg.cc/FFnwx2kM/IMG-20260307-173941.png";
+              
+              // Replace OG tags
+              template = template.replace(/<meta property="og:title" content="[^"]*" \/>/, `<meta property="og:title" content="${title}" />`);
+              template = template.replace(/<meta property="og:description" content="[^"]*" \/>/, `<meta property="og:description" content="${description}" />`);
+              template = template.replace(/<meta property="og:image" content="[^"]*" \/>/, `<meta property="og:image" content="${image}" />`);
+            }
+          }
+        } catch (err) {
+          console.error("Error fetching post for OG tags:", err);
+        }
+      }
+
+      res.status(200).set({ "Content-Type": "text/html" }).end(template);
+    } catch (e) {
+      res.status(500).end(e instanceof Error ? e.message : String(e));
+    }
+  });
 
   if (!process.env.VERCEL) {
     app.listen(Number(PORT), "0.0.0.0", () => {
