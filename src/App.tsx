@@ -405,33 +405,66 @@ export default function App() {
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      if (file.size > 10 * 1024 * 1024) { // Limit to 10MB for ImgBB
+      if (file.size > 10 * 1024 * 1024) { // Limit to 10MB
         alert("ছবিটি অনেক বড়! দয়া করে ১০ মেগাবাইটের নিচের ছবি ব্যবহার করুন।");
         return;
       }
       
       setIsUploadingImage(true);
       try {
-        const formData = new FormData();
-        formData.append('image', file);
-        
-        // Using a free ImgBB API key. For production, use your own key from environment variables.
-        const apiKey = import.meta.env.VITE_IMGBB_API_KEY || '8d5f30882a13cc23118215d29990591e';
-        const response = await fetch(`https://api.imgbb.com/1/upload?key=${apiKey}`, {
-          method: 'POST',
-          body: formData
-        });
-        
-        const data = await response.json();
-        if (data.success) {
-          setPostImage(data.data.url);
-        } else {
+        const reader = new FileReader();
+        reader.readAsDataURL(file);
+        reader.onload = (event) => {
+          const img = new Image();
+          img.src = event.target?.result as string;
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            const MAX_WIDTH = 800;
+            const MAX_HEIGHT = 800;
+            let width = img.width;
+            let height = img.height;
+
+            if (width > height) {
+              if (width > MAX_WIDTH) {
+                height *= MAX_WIDTH / width;
+                width = MAX_WIDTH;
+              }
+            } else {
+              if (height > MAX_HEIGHT) {
+                width *= MAX_HEIGHT / height;
+                height = MAX_HEIGHT;
+              }
+            }
+
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            if (ctx) {
+              ctx.drawImage(img, 0, 0, width, height);
+              const dataUrl = canvas.toDataURL('image/jpeg', 0.7);
+              
+              if (dataUrl.length > 800 * 1024) {
+                 alert("ছবিটি কম্প্রেস করার পরও অনেক বড়। দয়া করে অন্য ছবি ব্যবহার করুন।");
+              } else {
+                 setPostImage(dataUrl);
+              }
+            } else {
+              alert("ছবি আপলোড ব্যর্থ হয়েছে। আবার চেষ্টা করুন।");
+            }
+            setIsUploadingImage(false);
+          };
+          img.onerror = () => {
+             alert("ছবি আপলোড ব্যর্থ হয়েছে। আবার চেষ্টা করুন।");
+             setIsUploadingImage(false);
+          };
+        };
+        reader.onerror = () => {
           alert("ছবি আপলোড ব্যর্থ হয়েছে। আবার চেষ্টা করুন।");
-        }
+          setIsUploadingImage(false);
+        };
       } catch (error) {
         console.error("Image upload error:", error);
         alert("ছবি আপলোড ব্যর্থ হয়েছে। ইন্টারনেট কানেকশন চেক করুন।");
-      } finally {
         setIsUploadingImage(false);
       }
     }
