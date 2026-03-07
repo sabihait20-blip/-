@@ -1,0 +1,52 @@
+{
+  "entities": {
+    "NewsPost": {
+      "title": "News Post",
+      "description": "A news article in the portal",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "Headline of the news" },
+        "summary": { "type": "string", "description": "Short summary" },
+        "content": { "type": "string", "description": "Full article content" },
+        "image": { "type": "string", "description": "URL to the main image" },
+        "category": { "type": "string", "description": "Category like Politics, Sports, etc." },
+        "views": { "type": "number", "description": "Number of views" },
+        "date": { "type": "string", "description": "Display date" },
+        "reporter": {
+          "type": "object",
+          "properties": {
+            "name": { "type": "string" },
+            "image": { "type": "string" },
+            "designation": { "type": "string" },
+            "location": { "type": "string" },
+            "facebookId": { "type": "string" },
+            "mobile": { "type": "string" }
+          }
+        }
+      },
+      "required": ["title", "content", "category"]
+    },
+    "Comment": {
+      "title": "Comment",
+      "description": "User comment on a news post",
+      "type": "object",
+      "properties": {
+        "userName": { "type": "string", "description": "Name of the commenter" },
+        "text": { "type": "string", "description": "Comment text" },
+        "date": { "type": "string", "description": "Display date" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userName", "text"]
+    }
+  },
+  "firestore": {
+    "/news": {
+      "schema": "NewsPost",
+      "description": "Collection of news articles"
+    },
+    "/news/{newsId}/comments": {
+      "schema": "Comment",
+      "description": "Comments for a specific news article"
+    }
+  }
+}

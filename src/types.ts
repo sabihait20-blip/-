@@ -13,6 +13,13 @@ export interface Reporter {
   mobile: string;
 }
 
+export interface Comment {
+  id: string;
+  userName: string;
+  text: string;
+  date: string;
+}
+
 export interface NewsPost {
   id: string;
   title: string;
@@ -23,6 +30,7 @@ export interface NewsPost {
   views: number;
   date: string;
   reporter: Reporter;
+  comments: Comment[];
 }
 
 export const CATEGORIES = [
@@ -48,5 +56,9 @@ export const MOCK_NEWS: NewsPost[] = Array.from({ length: 25 }).map((_, i) => ({
   category: CATEGORIES[i % CATEGORIES.length],
   views: Math.floor(Math.random() * 5000),
   date: "২২ ফেব্রুয়ারি ২০২৬",
-  reporter: MOCK_REPORTER
+  reporter: MOCK_REPORTER,
+  comments: [
+    { id: 'c1', userName: 'করিম শেখ', text: 'খুবই গুরুত্বপূর্ণ সংবাদ।', date: '২২ ফেব্রুয়ারি ২০২৬' },
+    { id: 'c2', userName: 'রহিমা বেগম', text: 'ধন্যবাদ এই তথ্যটি শেয়ার করার জন্য।', date: '২২ ফেব্রুয়ারি ২০২৬' }
+  ]
 }));

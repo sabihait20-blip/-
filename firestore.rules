@@ -1,0 +1,64 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+          (request.auth.token.email == "sabihait20@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function isValidNews(data) {
+      return data.title is string && data.title.size() > 0 && data.title.size() < 200 &&
+             data.content is string && data.content.size() > 0 &&
+             data.category is string;
+    }
+
+    function isValidComment(data) {
+      return data.userName is string && data.userName.size() > 0 && data.userName.size() < 50 &&
+             data.text is string && data.text.size() > 0 && data.text.size() < 1000;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /news/{newsId} {
+      // Public can read news
+      allow read: if true;
+      
+      // Anyone can create news
+      allow create: if isValidNews(request.resource.data);
+      
+      // Only admin can delete news
+      allow delete: if isAdmin();
+      
+      // Update: Admin can update anything, public can only increment views
+      allow update: if isAdmin() || (
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['views']) &&
+        request.resource.data.views == resource.data.views + 1
+      );
+
+      match /comments/{commentId} {
+        // Public can read comments
+        allow read: if true;
+        
+        // Anyone can post comments
+        allow create: if isValidComment(request.resource.data);
+        
+        // Only admin can delete comments
+        allow delete: if isAdmin();
+      }
+    }
+
+    match /users/{userId} {
+      allow read, write: if request.auth.uid == userId || isAdmin();
+    }
+  }
+}

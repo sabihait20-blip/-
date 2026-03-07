@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>বাংলার খবর | ব্লগার সংস্করণ</title>
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Hind Siliguri', sans-serif;
+        }
+        @keyframes marquee {
+            0% { transform: translateX(100%); }
+            100% { transform: translateX(-100%); }
+        }
+        .animate-marquee {
+            display: inline-block;
+            white-space: nowrap;
+            animation: marquee 30s linear infinite;
+        }
+        .animate-marquee:hover {
+            animation-play-state: paused;
+        }
+    </style>
+</head>
+<body class="bg-slate-50">
+    <div id="root"></div>
+
+    <!-- React & Babel CDNs -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo } = React;
+
+        // --- Mock Data ---
+        const CATEGORIES = ["জাতীয়", "রাজনীতি", "আন্তর্জাতিক", "খেলাধুলা", "বিনোদন", "প্রযুক্তি", "জীবনযাত্রা", "অর্থনীতি"];
+        
+        const MOCK_REPORTER = {
+            id: "1",
+            name: "আব্দুর রহমান",
+            image: "https://picsum.photos/seed/reporter1/200/200",
+            designation: "সিনিয়র রিপোর্টার",
+            location: "ঢাকা, বাংলাদেশ",
+            facebookId: "rahman.news",
+            mobile: "০১৭০০-০০০০০০"
+        };
+
+        const generateMockNews = () => Array.from({ length: 20 }).map((_, i) => ({
+            id: `${i + 1}`,
+            title: `বাংলা নিউজের শিরোনাম ${i + 1} - আজকের বিশেষ সংবাদ`,
+            summary: "এটি একটি সংক্ষিপ্ত সংবাদ সারসংক্ষেপ যা পাঠকদের সংবাদের মূল বিষয়বস্তু সম্পর্কে ধারণা দেবে।",
+            content: "বিস্তারিত সংবাদের অংশ এখানে থাকবে। এটি একটি ডামি টেক্সট যা নিউজ পোর্টালের লেআউট পরীক্ষার জন্য ব্যবহার করা হচ্ছে। সংবাদের গভীরে গিয়ে আমরা সত্য তুলে ধরি।",
+            image: `https://picsum.photos/seed/news${i + 1}/800/450`,
+            category: CATEGORIES[i % CATEGORIES.length],
+            views: Math.floor(Math.random() * 5000),
+            date: "২২ ফেব্রুয়ারি ২০২৬",
+            reporter: MOCK_REPORTER,
+            comments: [
+                { id: 'c1', userName: 'করিম শেখ', text: 'খুবই গুরুত্বপূর্ণ সংবাদ।', date: '২২ ফেব্রুয়ারি ২০২৬' },
+                { id: 'c2', userName: 'রহিমা বেগম', text: 'ধন্যবাদ এই তথ্যটি শেয়ার করার জন্য।', date: '২২ ফেব্রুয়ারি ২০২৬' }
+            ]
+        }));
+
+        const toBengaliNumber = (num) => {
+            const bengaliNumbers = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+            return num.toString().replace(/\d/g, (d) => bengaliNumbers[parseInt(d)]);
+        };
+
+        // --- Components ---
+
+        const Icon = ({ name, size = 16, className = "" }) => {
+            useEffect(() => {
+                lucide.createIcons();
+            }, []);
+            return <i data-lucide={name} style={{ width: size, height: size }} className={className}></i>;
+        };
+
+        const NewsCard = ({ post, onClick }) => (
+            <div 
+                className="bg-white rounded-xl overflow-hidden shadow-sm border border-slate-100 cursor-pointer group transition-all hover:-translate-y-1"
+                onClick={onClick}
+            >
+                <div className="relative aspect-video overflow-hidden">
+                    <img src={post.image} alt={post.title} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
+                    <div className="absolute top-2 left-2 bg-red-600 text-white text-[10px] px-2 py-1 rounded font-bold uppercase">
+                        {post.category}
+                    </div>
+                </div>
+                <div className="p-4">
+                    <h3 className="text-lg font-bold text-slate-900 leading-snug group-hover:text-red-600 transition-colors line-clamp-2">
+                        {post.title}
+                    </h3>
+                    <p className="text-slate-500 text-sm mt-2 line-clamp-2">{post.summary}</p>
+                    <div className="flex items-center justify-between mt-4 pt-4 border-t border-slate-50 text-[10px] text-slate-400 font-bold">
+                        <span className="flex items-center gap-1"><Icon name="clock" size={12} /> {post.date}</span>
+                        <span className="flex items-center gap-1"><Icon name="trending-up" size={12} /> {toBengaliNumber(post.views)} ভিউ</span>
+                    </div>
+                </div>
+            </div>
+        );
+
+        const App = () => {
+            const [newsPosts, setNewsPosts] = useState(generateMockNews());
+            const [selectedPost, setSelectedPost] = useState(null);
+            const [selectedCategory, setSelectedCategory] = useState(null);
+            const [commentName, setCommentName] = useState('');
+            const [commentText, setCommentText] = useState('');
+
+            const filteredNews = useMemo(() => {
+                if (!selectedCategory) return newsPosts;
+                return newsPosts.filter(p => p.category === selectedCategory);
+            }, [newsPosts, selectedCategory]);
+
+            const topPosts = useMemo(() => [...newsPosts].sort((a, b) => b.views - a.views).slice(0, 5), [newsPosts]);
+
+            const handleCommentSubmit = (e) => {
+                e.preventDefault();
+                if (!commentName.trim() || !commentText.trim()) return;
+                const newComment = {
+                    id: Date.now().toString(),
+                    userName: commentName,
+                    text: commentText,
+                    date: toBengaliNumber(new Date().getDate()) + ' ফেব্রুয়ারি ২০২৬'
+                };
+                const updatedPosts = newsPosts.map(p => p.id === selectedPost.id ? { ...p, comments: [newComment, ...p.comments] } : p);
+                setNewsPosts(updatedPosts);
+                setSelectedPost({ ...selectedPost, comments: [newComment, ...selectedPost.comments] });
+                setCommentName('');
+                setCommentText('');
+            };
+
+            return (
+                <div className="min-h-screen flex flex-col">
+                    {/* Top Bar */}
+                    <div className="bg-slate-900 text-white py-2 px-4 text-xs">
+                        <div className="max-w-7xl mx-auto flex justify-between items-center">
+                            <div className="flex items-center gap-2">
+                                <Icon name="clock" size={12} className="text-red-500" />
+                                <span>{toBengaliNumber(new Date().toLocaleDateString('bn-BD'))} | রবিবার</span>
+                            </div>
+                            <div className="hidden md:block">ব্লগার স্পেশাল এডিশন</div>
+                        </div>
+                    </div>
+
+                    {/* Header */}
+                    <header className="bg-white border-b border-slate-200 py-6 px-4">
+                        <div className="max-w-7xl mx-auto flex flex-col lg:flex-row justify-between items-center gap-6">
+                            <div className="flex items-center gap-3 cursor-pointer" onClick={() => { setSelectedPost(null); setSelectedCategory(null); }}>
+                                <div className="bg-red-600 p-2 rounded-lg"><Icon name="radio" size={28} className="text-white" /></div>
+                                <div>
+                                    <h1 className="text-3xl font-black tracking-tighter text-slate-900">বাংলার<span className="text-red-600">খবর</span></h1>
+                                    <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest">সত্যের সন্ধানে প্রতিদিন</p>
+                                </div>
+                            </div>
+                            <div className="w-full lg:w-[728px] h-[90px] bg-slate-100 rounded border border-slate-200 flex items-center justify-center text-slate-400 text-sm overflow-hidden relative">
+                                <img src="https://picsum.photos/seed/ad/728/90" className="absolute inset-0 w-full h-full object-cover opacity-30" />
+                                <span className="relative z-10 bg-white/80 px-4 py-1 rounded">বিজ্ঞাপন (৭২৮x৯০)</span>
+                            </div>
+                        </div>
+                    </header>
+
+                    {/* Breaking News */}
+                    <div className="bg-red-600 text-white flex items-center overflow-hidden h-10">
+                        <div className="bg-slate-900 px-4 h-full flex items-center font-bold text-sm z-10 whitespace-nowrap">ব্রেকিং নিউজ</div>
+                        <div className="flex-1 relative">
+                            <div className="animate-marquee font-bold text-sm">
+                                {newsPosts.slice(0, 5).map(n => <span key={n.id} className="mx-6 cursor-pointer hover:underline" onClick={() => setSelectedPost(n)}>• {n.title}</span>)}
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Main */}
+                    <main className="max-w-7xl mx-auto py-8 px-4 flex-1 w-full">
+                        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                            <div className="lg:col-span-8">
+                                {selectedPost ? (
+                                    <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
+                                        <button onClick={() => setSelectedPost(null)} className="mb-6 text-red-600 font-bold flex items-center gap-1 hover:underline">← ফিরে যান</button>
+                                        
+                                        {/* Reporter */}
+                                        <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 flex items-center gap-4 mb-6">
+                                            <img src={selectedPost.reporter.image} className="w-16 h-16 rounded-full border-2 border-red-500 p-0.5" />
+                                            <div>
+                                                <h4 className="font-bold text-slate-800">{selectedPost.reporter.name}</h4>
+                                                <p className="text-red-600 text-xs">{selectedPost.reporter.designation}</p>
+                                                <div className="flex gap-3 mt-1 text-[10px] text-slate-500">
+                                                    <a href={`tel:${selectedPost.reporter.mobile}`} className="hover:text-red-600">ফোন</a>
+                                                    <a href={`https://fb.com/${selectedPost.reporter.facebookId}`} className="hover:text-red-600">ফেসবুক</a>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <h2 className="text-2xl md:text-4xl font-black text-slate-900 mb-4 leading-tight">{selectedPost.title}</h2>
+                                        <div className="flex items-center gap-4 text-slate-400 text-xs mb-6 pb-6 border-b border-slate-100">
+                                            <span className="flex items-center gap-1"><Icon name="clock" size={12} /> {selectedPost.date}</span>
+                                            <span className="flex items-center gap-1"><Icon name="trending-up" size={12} /> {toBengaliNumber(selectedPost.views)} ভিউ</span>
+                                            <span className="bg-red-100 text-red-600 px-2 py-0.5 rounded font-bold uppercase">{selectedPost.category}</span>
+                                        </div>
+
+                                        <img src={selectedPost.image} className="w-full rounded-xl mb-8 shadow-md" />
+                                        
+                                        <div className="prose prose-slate max-w-none text-slate-700 leading-relaxed">
+                                            <p className="font-bold text-lg text-slate-900 mb-4">{selectedPost.summary}</p>
+                                            <p>{selectedPost.content}</p>
+                                        </div>
+
+                                        {/* Comments */}
+                                        <div className="mt-12 pt-12 border-t border-slate-100">
+                                            <h3 className="text-xl font-black mb-6 flex items-center gap-2"><Icon name="message-square" className="text-red-600" /> মন্তব্য ({toBengaliNumber(selectedPost.comments.length)})</h3>
+                                            <form onSubmit={handleCommentSubmit} className="bg-slate-50 p-6 rounded-xl mb-8 border border-slate-200">
+                                                <input type="text" placeholder="আপনার নাম" value={commentName} onChange={e => setCommentName(e.target.value)} className="w-full mb-3 p-3 rounded-lg border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-red-600" required />
+                                                <textarea placeholder="আপনার মন্তব্য..." value={commentText} onChange={e => setCommentText(e.target.value)} rows="3" className="w-full mb-3 p-3 rounded-lg border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-red-600 resize-none" required></textarea>
+                                                <button type="submit" className="bg-red-600 text-white px-6 py-2 rounded-lg font-bold hover:bg-red-700 transition-colors">মন্তব্য করুন</button>
+                                            </form>
+                                            <div className="space-y-4">
+                                                {selectedPost.comments.map(c => (
+                                                    <div key={c.id} className="p-4 rounded-lg border border-slate-100">
+                                                        <div className="flex items-center gap-2 mb-1">
+                                                            <span className="font-bold text-sm text-slate-900">{c.userName}</span>
+                                                            <span className="text-[10px] text-slate-400">• {c.date}</span>
+                                                        </div>
+                                                        <p className="text-slate-600 text-sm">{c.text}</p>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+
+                                        {/* Related News */}
+                                        <div className="mt-12 pt-12 border-t border-slate-100">
+                                            <h3 className="text-xl font-black mb-6 border-l-4 border-red-600 pl-3">সম্পর্কিত সংবাদ</h3>
+                                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                                {newsPosts.filter(p => p.category === selectedPost.category && p.id !== selectedPost.id).slice(0, 4).map(p => (
+                                                    <NewsCard key={p.id} post={p} onClick={() => { setSelectedPost(p); window.scrollTo(0,0); }} />
+                                                ))}
+                                            </div>
+                                        </div>
+                                    </div>
+                                ) : (
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                        {filteredNews.map(p => <NewsCard key={p.id} post={p} onClick={() => setSelectedPost(p)} />)}
+                                    </div>
+                                )}
+                            </div>
+
+                            {/* Sidebar */}
+                            <aside className="lg:col-span-4 space-y-8">
+                                <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
+                                    <h3 className="text-xl font-black mb-6 border-l-4 border-red-600 pl-3">টপ পোস্ট</h3>
+                                    <div className="space-y-4">
+                                        {topPosts.map((p, i) => (
+                                            <div key={p.id} className="flex gap-3 cursor-pointer group" onClick={() => setSelectedPost(p)}>
+                                                <span className="text-2xl font-black text-slate-200 group-hover:text-red-600">{toBengaliNumber(i+1)}</span>
+                                                <h4 className="font-bold text-sm text-slate-800 group-hover:text-red-600 line-clamp-2">{p.title}</h4>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+
+                                <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
+                                    <h3 className="text-xl font-black mb-6 border-l-4 border-red-600 pl-3">ক্যাটাগরি</h3>
+                                    <div className="grid grid-cols-2 gap-2">
+                                        {CATEGORIES.map(c => (
+                                            <button 
+                                                key={c} 
+                                                onClick={() => { setSelectedCategory(c); setSelectedPost(null); }}
+                                                className={`p-2 rounded-lg text-xs font-bold transition-colors ${selectedCategory === c ? 'bg-red-600 text-white' : 'bg-slate-50 text-slate-600 hover:bg-red-600 hover:text-white'}`}
+                                            >
+                                                {c}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+                            </aside>
+                        </div>
+                    </main>
+
+                    {/* Footer */}
+                    <footer className="bg-slate-950 text-slate-400 py-12 px-4 mt-12">
+                        <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-10">
+                            <div>
+                                <h2 className="text-2xl font-black text-white mb-4">বাংলার<span className="text-red-600">খবর</span></h2>
+                                <p className="text-sm leading-relaxed">আমরা সবসময় চেষ্টা করি সঠিক এবং বস্তুনিষ্ঠ সংবাদ আপনাদের কাছে পৌঁছে দিতে। আমাদের সাথে থাকার জন্য ধন্যবাদ।</p>
+                            </div>
+                            <div>
+                                <h4 className="font-bold text-white mb-4 uppercase text-xs tracking-widest">যোগাযোগ</h4>
+                                <ul className="text-sm space-y-2">
+                                    <li>ঢাকা, বাংলাদেশ</li>
+                                    <li>০১৭০০-০০০০০০</li>
+                                    <li>fb.com/banglarkhobor</li>
+                                </ul>
+                            </div>
+                            <div className="text-xs text-slate-600">
+                                © ২০২৬ বাংলার খবর। সর্বস্বত্ব সংরক্ষিত।
+                            </div>
+                        </div>
+                    </footer>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>

@@ -1,0 +1,82 @@
+// Sanity Schema (schema.js or news.js)
+
+export default {
+  name: 'news',
+  title: 'News Post',
+  type: 'document',
+  fields: [
+    {
+      name: 'title',
+      title: 'Title',
+      type: 'string',
+      validation: Rule => Rule.required()
+    },
+    {
+      name: 'slug',
+      title: 'Slug',
+      type: 'slug',
+      options: {
+        source: 'title',
+        maxLength: 96,
+      },
+      validation: Rule => Rule.required()
+    },
+    {
+      name: 'summary',
+      title: 'Summary',
+      type: 'text',
+      validation: Rule => Rule.required()
+    },
+    {
+      name: 'content',
+      title: 'Content',
+      type: 'text',
+      validation: Rule => Rule.required()
+    },
+    {
+      name: 'mainImage',
+      title: 'Main image',
+      type: 'image',
+      options: {
+        hotspot: true,
+      },
+      validation: Rule => Rule.required()
+    },
+    {
+      name: 'category',
+      title: 'Category',
+      type: 'string',
+      options: {
+        list: [
+          "জাতীয়", "রাজনীতি", "আন্তর্জাতিক", "খেলাধুলা", "বিনোদন", "প্রযুক্তি", "জীবনযাত্রা", "অর্থনীতি"
+        ]
+      },
+      validation: Rule => Rule.required()
+    },
+    {
+      name: 'views',
+      title: 'Views',
+      type: 'number',
+      initialValue: 0
+    },
+    {
+      name: 'publishedAt',
+      title: 'Published at',
+      type: 'datetime',
+      initialValue: (new Date()).toISOString()
+    },
+    {
+      name: 'reporter',
+      title: 'Reporter',
+      type: 'object',
+      fields: [
+        { name: 'name', type: 'string', title: 'Name' },
+        { name: 'image', type: 'image', title: 'Image' },
+        { name: 'designation', type: 'string', title: 'Designation' },
+        { name: 'location', type: 'string', title: 'Location' },
+        { name: 'facebookId', type: 'string', title: 'Facebook ID' },
+        { name: 'mobile', type: 'string', title: 'Mobile' }
+      ]
+    }
+  ]
+}
