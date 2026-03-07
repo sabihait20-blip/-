@@ -436,10 +436,12 @@ export default function App() {
 
   const handleNewsSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!postTitle.trim() || !postContent.trim() || !postImage || !posterName.trim()) {
-      alert("সবগুলো ঘর পূরণ করুন এবং একটি ছবি আপলোড করুন।");
+    if (!postTitle.trim() || !postContent.trim() || !posterName.trim()) {
+      alert("সবগুলো ঘর পূরণ করুন।");
       return;
     }
+
+    const finalImage = postImage || "https://i.postimg.cc/FFnwx2kM/IMG-20260307-173941.png";
 
     setIsPosting(true);
     try {
@@ -447,7 +449,7 @@ export default function App() {
         title: postTitle,
         summary: postContent.substring(0, 100) + '...',
         content: postContent,
-        image: postImage,
+        image: finalImage,
         category: postUnion, // Union becomes the category
         union: postUnion,
         views: 0,
