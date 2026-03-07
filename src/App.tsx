@@ -288,6 +288,7 @@ export default function App() {
   const [postContent, setPostContent] = useState('');
   const [postUnion, setPostUnion] = useState(SREEBARDI_UNIONS[0]);
   const [postImage, setPostImage] = useState<string | null>(null);
+  const [isUploadingImage, setIsUploadingImage] = useState(false);
   const [isPosting, setIsPosting] = useState(false);
   const [postSuccess, setPostSuccess] = useState(false);
 
@@ -401,18 +402,38 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      if (file.size > 800000) { // Limit to ~800KB for Firestore document limit
-        alert("ছবিটি অনেক বড়! দয়া করে ৮০০কেবি এর নিচের ছবি ব্যবহার করুন।");
+      if (file.size > 10 * 1024 * 1024) { // Limit to 10MB for ImgBB
+        alert("ছবিটি অনেক বড়! দয়া করে ১০ মেগাবাইটের নিচের ছবি ব্যবহার করুন।");
         return;
       }
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setPostImage(reader.result as string);
-      };
-      reader.readAsDataURL(file);
+      
+      setIsUploadingImage(true);
+      try {
+        const formData = new FormData();
+        formData.append('image', file);
+        
+        // Using a free ImgBB API key. For production, use your own key from environment variables.
+        const apiKey = import.meta.env.VITE_IMGBB_API_KEY || '8d5f30882a13cc23118215d29990591e';
+        const response = await fetch(`https://api.imgbb.com/1/upload?key=${apiKey}`, {
+          method: 'POST',
+          body: formData
+        });
+        
+        const data = await response.json();
+        if (data.success) {
+          setPostImage(data.data.url);
+        } else {
+          alert("ছবি আপলোড ব্যর্থ হয়েছে। আবার চেষ্টা করুন।");
+        }
+      } catch (error) {
+        console.error("Image upload error:", error);
+        alert("ছবি আপলোড ব্যর্থ হয়েছে। ইন্টারনেট কানেকশন চেক করুন।");
+      } finally {
+        setIsUploadingImage(false);
+      }
     }
   };
 
@@ -571,15 +592,25 @@ export default function App() {
 
                     <div>
                       <label className="block text-sm font-bold text-slate-700 mb-1">ছবি আপলোড</label>
-                      <label className="w-full bg-slate-50 border border-slate-200 border-dashed rounded-xl py-3 px-4 text-sm flex items-center justify-center gap-2 cursor-pointer hover:bg-slate-100 transition-colors">
-                        <ImageIcon size={18} className="text-slate-400" />
-                        <span className="text-slate-500 truncate">{postImage ? "ছবি নির্বাচন করা হয়েছে" : "ছবি সিলেক্ট করুন"}</span>
-                        <input 
-                          type="file" 
-                          accept="image/*"
-                          onChange={handleImageUpload}
-                          className="hidden"
-                        />
+                      <label className={`w-full bg-slate-50 border border-slate-200 border-dashed rounded-xl py-3 px-4 text-sm flex items-center justify-center gap-2 transition-colors ${isUploadingImage ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer hover:bg-slate-100'}`}>
+                        {isUploadingImage ? (
+                          <>
+                            <div className="w-5 h-5 border-2 border-red-600 border-t-transparent rounded-full animate-spin"></div>
+                            <span className="text-slate-500 truncate">ছবি আপলোড হচ্ছে...</span>
+                          </>
+                        ) : (
+                          <>
+                            <ImageIcon size={18} className="text-slate-400" />
+                            <span className="text-slate-500 truncate">{postImage ? "নতুন ছবি সিলেক্ট করুন" : "ছবি সিলেক্ট করুন"}</span>
+                            <input 
+                              type="file" 
+                              accept="image/*"
+                              onChange={handleImageUpload}
+                              className="hidden"
+                              disabled={isUploadingImage}
+                            />
+                          </>
+                        )}
                       </label>
                     </div>
 
@@ -610,7 +641,7 @@ export default function App() {
 
                     <button 
                       type="submit"
-                      disabled={isPosting}
+                      disabled={isPosting || isUploadingImage}
                       className="w-full bg-red-600 text-white py-4 rounded-xl font-bold hover:bg-red-700 transition-all shadow-lg shadow-red-200 flex items-center justify-center gap-2 disabled:opacity-50"
                     >
                       {isPosting ? (
