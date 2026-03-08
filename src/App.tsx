@@ -340,6 +340,31 @@ export default function App() {
     return () => unsubscribe();
   }, []);
 
+  // Handle browser back/forward buttons
+  useEffect(() => {
+    const handlePopState = () => {
+      const params = new URLSearchParams(window.location.search);
+      const postId = params.get('post');
+      if (postId) {
+        const post = newsPosts.find(p => p.id === postId);
+        if (post) {
+          setSelectedPost(post);
+          setShowAboutUs(false);
+          setShowPrivacyPolicy(false);
+          setShowTerms(false);
+        }
+      } else {
+        setSelectedPost(null);
+        setShowAboutUs(false);
+        setShowPrivacyPolicy(false);
+        setShowTerms(false);
+      }
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [newsPosts]);
+
   const seedInitialData = async () => {
     try {
       for (let i = 0; i < MOCK_NEWS.length; i++) {
@@ -379,6 +404,18 @@ export default function App() {
     return () => unsubscribe();
   }, [selectedPost?.id]);
 
+  const getFormattedDate = () => {
+    const date = new Date();
+    const months = [
+      'জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 
+      'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'
+    ];
+    const day = toBengaliNumber(date.getDate());
+    const month = months[date.getMonth()];
+    const year = toBengaliNumber(date.getFullYear());
+    return `${day} ${month} ${year}`;
+  };
+
   const handleCommentSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!commentName.trim() || !commentText.trim() || !selectedPost) return;
@@ -387,7 +424,7 @@ export default function App() {
       await addDoc(collection(db, `news/${selectedPost.id}/comments`), {
         userName: commentName,
         text: commentText,
-        date: toBengaliNumber(new Date().getDate()) + ' ' + 'মার্চ ২০২৬',
+        date: getFormattedDate(),
         createdAt: serverTimestamp()
       });
       setCommentName('');
@@ -411,6 +448,9 @@ export default function App() {
 
   const handlePostClick = (post: NewsPost) => {
     setSelectedPost(post);
+    setShowAboutUs(false);
+    setShowPrivacyPolicy(false);
+    setShowTerms(false);
     incrementViews(post.id);
     window.history.pushState({}, '', `/?post=${post.id}`);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -503,7 +543,7 @@ export default function App() {
         category: postUnion, // Union becomes the category
         union: postUnion,
         views: 0,
-        date: toBengaliNumber(new Date().getDate()) + ' ' + 'মার্চ ২০২৬',
+        date: getFormattedDate(),
         reporter: {
           ...MOCK_REPORTER,
           name: posterName // User provided name
@@ -1185,6 +1225,9 @@ export default function App() {
                     onClick={() => {
                       setSelectedCategory(cat);
                       setSelectedPost(null);
+                      setShowAboutUs(false);
+                      setShowPrivacyPolicy(false);
+                      setShowTerms(false);
                       window.history.pushState({}, '', '/');
                     }}
                     className={`px-4 py-2 rounded-xl transition-all text-sm font-bold ${
@@ -1219,6 +1262,9 @@ export default function App() {
                     onClick={() => {
                       setSelectedCategory(union);
                       setSelectedPost(null);
+                      setShowAboutUs(false);
+                      setShowPrivacyPolicy(false);
+                      setShowTerms(false);
                       window.history.pushState({}, '', '/');
                     }}
                     className={`flex items-center justify-between p-3 rounded-xl transition-all text-sm font-bold group ${
@@ -1272,6 +1318,8 @@ export default function App() {
                 <button 
                   onClick={() => {
                     setShowAboutUs(true);
+                    setShowPrivacyPolicy(false);
+                    setShowTerms(false);
                     setSelectedPost(null);
                     setSelectedCategory(null);
                     window.history.pushState({}, '', '/');
@@ -1287,6 +1335,7 @@ export default function App() {
                   onClick={() => {
                     setShowPrivacyPolicy(true);
                     setShowAboutUs(false);
+                    setShowTerms(false);
                     setSelectedPost(null);
                     setSelectedCategory(null);
                     window.history.pushState({}, '', '/');

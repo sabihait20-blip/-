@@ -72,9 +72,9 @@ async function startServer() {
               const image = data.fields.image?.stringValue || "https://i.postimg.cc/FFnwx2kM/IMG-20260307-173941.png";
               
               // Replace OG tags
-              template = template.replace(/<meta property="og:title" content="[^"]*" \/>/, `<meta property="og:title" content="${title}" />`);
-              template = template.replace(/<meta property="og:description" content="[^"]*" \/>/, `<meta property="og:description" content="${description}" />`);
-              template = template.replace(/<meta property="og:image" content="[^"]*" \/>/, `<meta property="og:image" content="${image}" />`);
+              template = template.replace(/<meta property="og:title" content="[^"]*" \/>/, () => `<meta property="og:title" content="${title}" />`);
+              template = template.replace(/<meta property="og:description" content="[^"]*" \/>/, () => `<meta property="og:description" content="${description}" />`);
+              template = template.replace(/<meta property="og:image" content="[^"]*" \/>/, () => `<meta property="og:image" content="${image}" />`);
             }
           }
         } catch (err) {
